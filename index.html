@@ -20,6 +20,7 @@ ul{list-style:none;padding:0}li{display:flex;gap:10px;align-items:center;margin:
 <form id="bill"><b>Naya bill</b><div id="cart">List mein "Bill" dabakar saaman jodein.</div>
 <select id="mode"><option>Cash</option><option>UPI</option><option>Udhaar</option></select>
 <input id="cust" placeholder="Grahak ka naam (udhaar mein zaroori)"><button>Bill save karein</button></form>
+<h3>Online orders</h3><ul id="orders"></ul>
 <h3>Baaki udhaar</h3><ul id="due"></ul>
 <form id="add"><input id="name" placeholder="Saaman ka naam" required>
 <input id="cost" type="number" min="0" step="any" placeholder="Kharid rate (₹)" required>
@@ -50,6 +51,10 @@ onAuthStateChanged(auth,user=>{
   const watch=(n,f)=>stops.push(onSnapshot(collection(db,n),q=>f(q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:"estimate"})}))),fail));
   watch("products",x=>{items=x;draw()});
   watch("costs",x=>costs=Object.fromEntries(x.map(c=>[c.id,c.cost])));
+  watch("orders",x=>$("orders").replaceChildren(...x.filter(o=>!o.done).map(o=>{
+    const li=document.createElement("li"),d=document.createElement("div");d.style.whiteSpace="pre-line";
+    d.textContent=`${o.name}, ${o.phone}\n${o.address||"Dukaan se lenge"}\n${o.lines.map(l=>l.name+" × "+l.qty+" (₹"+l.price+")").join("\n")}\nTotal ₹${o.total}`;
+    li.append(d,button("Ho gaya",()=>updateDoc(doc(db,"orders",o.id),{done:true}).catch(fail)));return li})));
   watch("sales",x=>{sales=x;report()});
 });
 function button(text,fn){const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=fn;return b}
